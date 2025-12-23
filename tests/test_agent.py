@@ -6,14 +6,9 @@ from uuid import uuid4
 from a2a.client import A2ACardResolver, ClientConfig, ClientFactory
 from a2a.types import Message, Part, Role, TextPart
 
-
-# A2A validation helpers - adapted from https://github.com/a2aproject/a2a-inspector/blob/main/backend/validators.py
-
 def validate_agent_card(card_data: dict[str, Any]) -> list[str]:
-    """Validate the structure and fields of an agent card."""
     errors: list[str] = []
 
-    # Use a frozenset for efficient checking and to indicate immutability.
     required_fields = frozenset(
         [
             'name',
@@ -27,12 +22,10 @@ def validate_agent_card(card_data: dict[str, Any]) -> list[str]:
         ]
     )
 
-    # Check for the presence of all required fields
     for field in required_fields:
         if field not in card_data:
             errors.append(f"Required field is missing: '{field}'.")
 
-    # Check if 'url' is an absolute URL (basic check)
     if 'url' in card_data and not (
         card_data['url'].startswith('http://')
         or card_data['url'].startswith('https://')
@@ -41,13 +34,11 @@ def validate_agent_card(card_data: dict[str, Any]) -> list[str]:
             "Field 'url' must be an absolute URL starting with http:// or https://."
         )
 
-    # Check if capabilities is a dictionary
     if 'capabilities' in card_data and not isinstance(
         card_data['capabilities'], dict
     ):
         errors.append("Field 'capabilities' must be an object.")
 
-    # Check if defaultInputModes and defaultOutputModes are arrays of strings
     for field in ['defaultInputModes', 'defaultOutputModes']:
         if field in card_data:
             if not isinstance(card_data[field], list):
@@ -55,7 +46,6 @@ def validate_agent_card(card_data: dict[str, Any]) -> list[str]:
             elif not all(isinstance(item, str) for item in card_data[field]):
                 errors.append(f"All items in '{field}' must be strings.")
 
-    # Check skills array
     if 'skills' in card_data:
         if not isinstance(card_data['skills'], list):
             errors.append(
@@ -116,7 +106,6 @@ def _validate_message(data: dict[str, Any]) -> list[str]:
 
 
 def validate_event(data: dict[str, Any]) -> list[str]:
-    """Validate an incoming event from the agent based on its kind."""
     if 'kind' not in data:
         return ["Response from agent is missing required 'kind' field."]
 
@@ -134,8 +123,6 @@ def validate_event(data: dict[str, Any]) -> list[str]:
 
     return [f"Unknown message kind received: '{kind}'."]
 
-
-# A2A messaging helpers
 
 async def send_text_message(text: str, url: str, context_id: str | None = None, streaming: bool = False):
     async with httpx.AsyncClient(timeout=10) as httpx_client:
@@ -158,10 +145,7 @@ async def send_text_message(text: str, url: str, context_id: str | None = None, 
     return events
 
 
-# A2A conformance tests
-
 def test_agent_card(agent):
-    """Validate agent card structure and required fields."""
     response = httpx.get(f"{agent}/.well-known/agent-card.json")
     assert response.status_code == 200, "Agent card endpoint must return 200"
 
@@ -173,7 +157,6 @@ def test_agent_card(agent):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("streaming", [True, False])
 async def test_message(agent, streaming):
-    """Test that agent returns valid A2A message format."""
     events = await send_text_message("Hello", agent, streaming=streaming)
 
     all_errors = []
@@ -195,5 +178,3 @@ async def test_message(agent, streaming):
 
     assert events, "Agent should respond with at least one event"
     assert not all_errors, f"Message validation failed:\n" + "\n".join(all_errors)
-
-# Add your custom tests here

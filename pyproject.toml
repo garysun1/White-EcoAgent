@@ -1,7 +1,7 @@
 [project]
-name = "agent-template"
+name = "ecoagent-white-naive-last-value"
 version = "0.1.0"
-description = "A template for A2A agents"
+description = "EcoAgent naive last value white forecasting agent"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

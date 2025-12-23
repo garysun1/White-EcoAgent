@@ -12,7 +12,6 @@ def pytest_addoption(parser):
 
 @pytest.fixture(scope="session")
 def agent(request):
-    """Agent URL fixture. Agent must be running before tests start."""
     url = request.config.getoption("--agent-url")
 
     try:
